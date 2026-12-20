@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Ember Coast Courier — dawn mail flights over the archipelago</title>
+<meta name="description" content="Thread the harbour rings, drop the parcel over Gull Rock, and land home before the fuel runs out.">
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#0a1a2c;font-family:"Segoe UI",system-ui,Arial,sans-serif;color:#eef6ff}
+  #scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+  #vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 46%,transparent 58%,rgba(2,10,20,.44) 100%),linear-gradient(180deg,rgba(255,166,88,.10),transparent 30%,transparent 72%,rgba(10,60,80,.16))}
+  .panel{background:rgba(6,24,42,.66);border:1px solid rgba(150,210,255,.45);border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.35);backdrop-filter:blur(3px)}
+  #hud{position:fixed;inset:0;pointer-events:none}
+  #flightData{position:absolute;top:14px;left:14px;padding:10px 16px 12px;min-width:300px}
+  #flightData .row{display:flex;gap:22px}
+  .gauge .label{font-size:12px;letter-spacing:2px;color:#9fd0ff;font-weight:700}
+  .gauge .value{font-size:38px;font-weight:800;line-height:1.02;font-variant-numeric:tabular-nums;text-shadow:0 2px 8px rgba(0,0,0,.6)}
+  .gauge .unit{font-size:14px;color:#cfe8ff;font-weight:700}
+  #compass{margin-top:6px;font-size:15px;font-weight:700;letter-spacing:3px;color:#ffe2b0;white-space:nowrap;overflow:hidden}
+  #missionBox{position:absolute;top:14px;left:50%;transform:translateX(-50%);padding:10px 22px;text-align:center;max-width:560px}
+  #missionTitle{font-size:13px;letter-spacing:3px;color:#ffb35c;font-weight:800}
+  #missionText{font-size:24px;font-weight:800;line-height:1.15;text-shadow:0 2px 8px rgba(0,0,0,.6)}
+  #missionSub{font-size:15px;color:#cfe8ff;font-weight:600}
+  #statusBox{position:absolute;top:14px;right:14px;padding:10px 16px;width:230px}
+  .barRow{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:13px;font-weight:800;letter-spacing:1px}
+  .barRow span{width:58px;color:#9fd0ff}
+  .bar{flex:1;height:14px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);border-radius:7px;overflow:hidden}
+  .bar i{display:block;height:100%;border-radius:6px}
+  #fuelFill{background:linear-gradient(90deg,#ff9a3c,#ffd23c)}
+  #hullFill{background:linear-gradient(90deg,#37d67a,#a6f26d)}
+  #throttleFill{background:linear-gradient(90deg,#3ca9ff,#7ce7ff)}
+  #scoreLine{font-size:19px;font-weight:800;margin-top:6px}
+  #scoreLine small{color:#9fd0ff;font-size:12px;letter-spacing:2px}
+  #minimapBox{position:absolute;right:14px;bottom:14px;padding:8px}
+  #minimap{display:block;border-radius:8px}
+  #minimapBox .cap{font-size:11px;letter-spacing:2px;color:#9fd0ff;font-weight:800;text-align:center;margin-top:4px}
+  #controlsHint{position:absolute;left:14px;bottom:14px;padding:8px 14px;font-size:14px;font-weight:600;color:#dcefff;line-height:1.45}
+  #controlsHint b{color:#ffd23c}
+  #banner{position:absolute;top:26%;left:50%;transform:translateX(-50%);font-size:44px;font-weight:900;letter-spacing:1px;color:#ffe9b8;text-shadow:0 3px 18px rgba(0,0,0,.75);opacity:0;transition:opacity .3s;text-align:center;white-space:nowrap}
+  #targetArrow{position:absolute;top:118px;left:50%;transform:translateX(-50%);font-size:30px;color:#ffd23c;text-shadow:0 2px 10px rgba(0,0,0,.8);font-weight:900}
+  .overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(4,14,26,.45);z-index:5}
+  .card{max-width:640px;width:92%;padding:28px 36px;text-align:center}
+  .card h1{margin:0 0 4px;font-size:46px;letter-spacing:1px;color:#ffe9b8;text-shadow:0 3px 16px rgba(0,0,0,.7)}
+  .card h2{margin:0 0 10px;font-size:17px;color:#9fd0ff;letter-spacing:3px;font-weight:700}
+  .card p{font-size:17px;line-height:1.55;color:#e6f3ff}
+  .card .keys{font-size:15px;color:#cfe8ff;line-height:1.7}
+  .card b{color:#ffd23c}
+  button{pointer-events:auto;cursor:pointer;background:linear-gradient(180deg,#ffb35c,#f07f2e);border:2px solid #ffe2b0;color:#2a1503;font-size:21px;font-weight:900;padding:12px 38px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.45)}
+  button:hover{filter:brightness(1.1)}
+  #mapOverlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(4,14,26,.55);z-index:4}
+  #mapCard{padding:18px 22px;text-align:center}
+  #mapCard h2{margin:2px 0 10px;color:#ffe9b8;letter-spacing:2px}
+  #routeMap{border-radius:10px;border:1px solid rgba(150,210,255,.5)}
+  #mapList{text-align:left;font-size:17px;line-height:1.65;margin:12px 6px 2px;font-weight:600}
+  #mapList .done{color:#7ce7a0}#mapList .now{color:#ffd23c}#mapList .todo{color:#b9d6f2}
+  #touchUI{position:fixed;inset:auto 0 0 0;display:none;justify-content:space-between;padding:0 14px 86px;pointer-events:none;z-index:3}
+  .touchBtn{pointer-events:auto;width:64px;height:64px;border-radius:50%;font-size:24px;padding:0;background:rgba(6,24,42,.6);color:#eef6ff;border:2px solid rgba(150,210,255,.6)}
+  @media (max-width:760px){
+    #flightData{min-width:0;padding:7px 10px}.gauge .value{font-size:24px}#flightData .row{gap:12px}
+    #missionBox{top:96px;max-width:92%;left:14px;transform:none}#missionText{font-size:18px}
+    #statusBox{width:150px;padding:7px 10px;top:118px}#scoreLine{font-size:15px}
+    #controlsHint{display:none}#minimapBox{transform:scale(.62);transform-origin:bottom right;bottom:150px}
+    #touchUI{display:flex}.card h1{font-size:32px}#banner{font-size:28px;white-space:normal;width:94%}
+  }
+</style>
+</head>
+<body>
+<canvas id="scene" aria-label="Ember Coast Courier flight game"></canvas>
+<div id="vignette"></div>
+<div id="hud">
+  <div id="flightData" class="panel">
+    <div class="row">
+      <div class="gauge"><div class="label">ALTITUDE</div><div class="value"><span id="altValue">0</span><span class="unit"> m</span></div></div>
+      <div class="gauge"><div class="label">SPEED</div><div class="value"><span id="spdValue">0</span><span class="unit"> km/h</span></div></div>
+      <div class="gauge"><div class="label">HEADING</div><div class="value"><span id="hdgValue">000</span><span class="unit">°</span></div></div>
+    </div>
+    <div id="compass">N · · · NE · · · E · · · SE · · · S</div>
+  </div>
+  <div id="missionBox" class="panel">
+    <div id="missionTitle">MISSION 1 OF 3</div>
+    <div id="missionText">Fly through the glowing rings</div>
+    <div id="missionSub">Ring 1 of 3 · 420 m</div>
+  </div>
+  <div id="targetArrow">▲</div>
+  <div id="statusBox" class="panel">
+    <div class="barRow"><span>FUEL</span><div class="bar"><i id="fuelFill" style="width:82%"></i></div></div>
+    <div class="barRow"><span>HULL</span><div class="bar"><i id="hullFill" style="width:100%"></i></div></div>
+    <div class="barRow"><span>POWER</span><div class="bar"><i id="throttleFill" style="width:55%"></i></div></div>
+    <div id="scoreLine"><small>SCORE</small> <span id="scoreValue">0</span> &nbsp;<small>TIME</small> <span id="timeValue">0:00</span></div>
+  </div>
+  <div id="controlsHint" class="panel"><b>W/S</b> throttle · <b>←→↑↓</b> steer · <b>A/D</b> bank<br><b>F</b> drop parcel · <b>C</b> cockpit · <b>Tab</b> map · <b>P</b> pause · <b>M</b> mute</div>
+  <div id="minimapBox" class="panel"><canvas id="minimap" width="190" height="190"></canvas><div class="cap">EMBER COAST CHART</div></div>
+  <div id="banner"></div>
+</div>
+<div id="touchUI">
+  <div><button class="touchBtn" id="touchLeft">◀</button> <button class="touchBtn" id="touchRight">▶</button></div>
+  <div><button class="touchBtn" id="touchDown">▼</button> <button class="touchBtn" id="touchUp">▲</button></div>
+</div>
+<div id="mapOverlay"><div id="mapCard" class="panel">
+  <h2>DAWN MAIL ROUTE — EMBER COAST</h2>
+  <canvas id="routeMap" width="620" height="400"></canvas>
+  <div id="mapList"></div>
+</div></div>
+<div id="titleOverlay" class="overlay"><div class="card panel">
+  <h1>Ember Coast Courier</h1>
+  <h2>DAWN MAIL OVER THE ARCHIPELAGO</h2>
+  <p>The island post plane is fuelled and the kettle is on at Gull Rock.
+     Thread the harbour rings, drop the parcel over the village, then bring
+     her home to the Ember Coast runway before the fuel — or the hull — runs out.</p>
+  <p class="keys"><b>W/S</b> throttle · <b>Arrows / mouse drag</b> steer · <b>A/D</b> bank · <b>Q/E</b> rudder<br>
+     <b>F</b> drop parcel · <b>C</b> chase / cockpit · <b>Tab</b> route map · <b>P</b> pause · <b>M</b> mute · <b>R</b> restart</p>
+  <button id="startButton">Take off</button>
+</div></div>
+<div id="endOverlay" class="overlay" style="display:none"><div class="card panel">
+  <h1 id="endTitle">Mail delivered</h1>
+  <h2 id="endSub">EMBER COAST COURIER</h2>
+  <p id="endText"></p>
+  <button id="restartButton">Fly again</button>
+</div></div>
+<script src="./vendor/three.min.js"></script>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
